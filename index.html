@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sluneční soustava 3D</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="labels"></div>
+
+  <div id="loading"><div class="spinner"></div><div>Načítám vesmír…</div></div>
+
+  <header id="topbar" class="glass">
+    <div class="brand">☀ Sluneční soustava <span>3D</span></div>
+    <div class="time">
+      <div id="date" title="Simulovaný čas (místní)">–</div>
+      <div class="time-ctrl">
+        <button id="btn-reverse" title="Obrátit směr času">⇄</button>
+        <button id="btn-pause" title="Pauza (mezerník)">⏸</button>
+        <select id="speed" title="Rychlost času">
+          <option value="1">Reálný čas</option>
+          <option value="60">1 minuta / s</option>
+          <option value="3600">1 hodina / s</option>
+          <option value="86400">1 den / s</option>
+          <option value="604800">1 týden / s</option>
+          <option value="2629800">1 měsíc / s</option>
+          <option value="31557600">1 rok / s</option>
+          <option value="315576000">10 let / s</option>
+        </select>
+        <button id="btn-now" title="Skutečný aktuální čas">Teď</button>
+        <input id="date-input" type="datetime-local" title="Přejít na datum (místní čas)">
+      </div>
+      <div id="time-warn" hidden>Mimo rozsah 1800–2050: polohy planet jsou jen přibližné</div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-help" title="Nápověda">?</button>
+      <button id="btn-hide" title="Skrýt rozhraní (H)">⤢</button>
+    </div>
+  </header>
+
+  <aside id="sidebar" class="glass">
+    <input id="search" type="search" placeholder="Hledat těleso…" autocomplete="off">
+    <div id="tree"></div>
+  </aside>
+
+  <aside id="info" class="glass" hidden>
+    <button id="info-close" title="Zavřít (Esc)">×</button>
+    <div id="info-body"></div>
+  </aside>
+
+  <footer id="bottombar" class="glass">
+    <div class="presets">
+      <span class="lbl-small">Pohled:</span>
+      <button data-preset="inner">Vnitřní planety</button>
+      <button data-preset="outer">Celá soustava</button>
+      <button data-preset="kuiper">Kuiperův pás</button>
+      <button data-preset="helio">Heliosféra</button>
+      <button data-preset="oort">Oortův oblak</button>
+      <button data-preset="stars">Okolní hvězdy</button>
+      <button data-preset="galaxy">Galaxie</button>
+      <button data-preset="local">Místní skupina</button>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" data-set="orbits" checked> Dráhy</label>
+      <label><input type="checkbox" data-set="labels" checked> Popisky</label>
+      <label><input type="checkbox" data-set="belts" checked> Pásy</label>
+      <label><input type="checkbox" data-set="helio" checked> Heliosféra</label>
+      <label><input type="checkbox" data-set="constellations" checked> Souhvězdí</label>
+      <label><input type="checkbox" data-set="pois" checked> Zajímavá místa</label>
+      <label title="Tělesa zvětšená 200× a zhuštěné dráhy měsíců – pro přehled"><input type="checkbox" data-set="exaggerate"> Zvětšit tělesa</label>
+      <label><input type="checkbox" data-set="bloom" checked> Záře</label>
+    </div>
+    <div id="scale">–</div>
+  </footer>
+
+  <div id="help" class="glass" hidden>
+    <h2>Ovládání</h2>
+    <ul>
+      <li><b>Levé tlačítko myši</b> – otáčení kolem vybraného tělesa</li>
+      <li><b>Kolečko / dva prsty</b> – přiblížení až na povrch, oddálení až na celou Galaxii</li>
+      <li><b>Pravé tlačítko</b> – posun pohledu</li>
+      <li><b>Klik na popisek</b> nebo v seznamu vlevo – výběr tělesa a přelet k němu</li>
+      <li><b>Mezerník</b> pauza · <b>+ / −</b> rychlost času · <b>Esc</b> zrušit výběr · <b>H</b> skrýt rozhraní · <b>Z</b> zvětšit tělesa</li>
+    </ul>
+    <h2>O modelu</h2>
+    <p>Polohy planet se počítají z drahových elementů JPL (přesné na úrovni minut oblouku v letech 1800–2050), Měsíc podle zkrácené teorie Meeuse. Natočení a rotace planet odpovídají modelu IAU – na Zemi tak vidíte skutečný den a noc. Polohy malých měsíců na drahách jsou orientační. Vzdálenosti i velikosti jsou ve výchozím stavu ve skutečném měřítku; volbou „Zvětšit tělesa“ získáte přehlednější pohled.</p>
+    <p>Textury: Three.js (Země, Měsíc), planetpixelemporium.com přes threex.planets; ostatní tělesa mají procedurální povrch.</p>
+    <button id="help-close">Zavřít</button>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
