@@ -1,0 +1,59 @@
+# Snímek dráhových dat družic z CelesTraku do větve "satdata" (bez historie – větev se pokaždé přepíše).
+# Web si data bere odtud, takže návštěvníci nenarážejí na limit CelesTraku (1 stažení z jedné IP za 2 hodiny).
+name: Data družic
+
+on:
+  schedule:
+    - cron: '23 */6 * * *' # 4× denně; když CelesTrak některý soubor odmítne, zůstane předchozí verze
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: satdata
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Předchozí snímek
+        run: |
+          mkdir out && cd out
+          git init -q -b satdata
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin satdata && git checkout -q FETCH_HEAD -- . || echo "První běh – žádný předchozí snímek"
+
+      - name: Stažení z CelesTraku
+        id: dl
+        working-directory: out
+        run: |
+          ok=0
+          get() { # $1 = soubor, $2 = URL; platná data začínají hlavičkou CSV
+            if curl -sfL --max-time 120 -o tmp.csv "$2" && head -c 11 tmp.csv | grep -q '^OBJECT_NAME'; then
+              mv tmp.csv "$1"; echo "OK  $1 ($(wc -l < "$1") řádků)"; ok=$((ok+1))
+            else
+              echo "::warning::$1 se nestáhl, ponechávám předchozí verzi"; rm -f tmp.csv
+            fi
+          }
+          CT=https://celestrak.org
+          get gp.csv "$CT/NORAD/elements/gp.php?GROUP=active&FORMAT=csv"
+          get satcat.csv "$CT/satcat/records.php?GROUP=active&FORMAT=csv"
+          for g in stations gnss weather resource science geo; do
+            get "$g.csv" "$CT/NORAD/elements/gp.php?GROUP=$g&FORMAT=csv"
+          done
+          [ -f gp.csv ] || { echo "::error::Chybí gp.csv"; exit 1; }
+          [ "$ok" -gt 0 ] || { echo "Nic nového"; exit 0; }
+          date -u +%Y-%m-%dT%H:%M:%SZ > fetched.txt
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+
+      - name: Uložení do větve satdata
+        if: steps.dl.outputs.changed == '1'
+        working-directory: out
+        run: |
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Snímek dat družic $(cat fetched.txt)"
+          git push -q -f origin HEAD:satdata

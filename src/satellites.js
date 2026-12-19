@@ -6,6 +6,9 @@ import { json2satrec, sgp4, gstime, eciToEcf } from 'satellite.js';
 import * as A from './astro.js';
 import { parseCSV, CATEGORIES, categorize, ownerName, LAUNCH_SITES, ecefToLocal, ecefToLatLon, isFresh } from './satdata.js';
 
+// Data bere web ze snímku ve větvi satdata (obnovuje ho automatizace na GitHubu 4× denně);
+// CelesTrak přímo jen jako záloha – ten jedné IP vydá stejná data jen jednou za 2 hodiny.
+const SNAPSHOT = 'https://raw.githubusercontent.com/romantycka/3D_space/satdata/';
 const CT = 'https://celestrak.org';
 const GP_URL = `${CT}/NORAD/elements/gp.php?GROUP=active&FORMAT=csv`;
 const SATCAT_URL = `${CT}/satcat/records.php?GROUP=active&FORMAT=csv`;
@@ -45,20 +48,23 @@ const CAT_DESC = {
 export const ISS_NORAD = 25544, TIANGONG_NORAD = 48274, HUBBLE_NORAD = 20580;
 
 // --- načítání s mezipamětí prohlížeče (CelesTrak stejná data jedné adrese vydá jen jednou za 2 hodiny) ---
-async function getCSV(url) {
-  const cache = await caches.open('sol-sat-v1').catch(() => null);
-  const hit = cache && await cache.match(url);
+async function getCSV(file, fallbackUrl) {
+  const key = SNAPSHOT + file;
+  const cache = await caches.open('sol-sat-v2').catch(() => null);
+  const hit = cache && await cache.match(key);
   const ts = hit ? +hit.headers.get('x-fetched') : NaN;
-  if (hit && isFresh(ts, Date.now())) return { text: await hit.text(), ts };
-  try {
-    const r = await fetch(url);
-    const t = await r.text();
-    if (r.ok && t.startsWith('OBJECT_NAME')) {
-      await cache?.put(url, new Response(t, { headers: { 'x-fetched': String(Date.now()) } }));
-      return { text: t, ts: Date.now() };
-    }
-  } catch { /* bez připojení – zkusíme starší kopii */ }
-  if (hit) return { text: await hit.text(), ts };
+  if (hit && isFresh(ts, Date.now())) return hit.text();
+  for (const url of [key, fallbackUrl]) {
+    try {
+      const r = await fetch(url);
+      const t = await r.text();
+      if (r.ok && t.startsWith('OBJECT_NAME')) {
+        await cache?.put(key, new Response(t, { headers: { 'x-fetched': String(Date.now()) } }));
+        return t;
+      }
+    } catch { /* zkusíme další zdroj, nakonec starší kopii */ }
+  }
+  if (hit) return hit.text();
   throw new Error('Data družic se nepodařilo načíst');
 }
 
@@ -134,16 +140,16 @@ export function createSatellites({ earth, onStatus }) {
   }
 
   async function load() {
-    onStatus?.('Načítám dráhová data z CelesTraku…');
+    onStatus?.('Načítám dráhová data družic…');
     const [gp, satcat, ...groupTexts] = await Promise.all([
-      getCSV(GP_URL), getCSV(SATCAT_URL).catch(() => null),
-      ...Object.values(GROUP_URLS).map((g) => getCSV(`${CT}/NORAD/elements/gp.php?GROUP=${g}&FORMAT=csv`).catch(() => null)),
+      getCSV('gp.csv', GP_URL), getCSV('satcat.csv', SATCAT_URL).catch(() => null),
+      ...Object.values(GROUP_URLS).map((g) => getCSV(`${g}.csv`, `${CT}/NORAD/elements/gp.php?GROUP=${g}&FORMAT=csv`).catch(() => null)),
     ]);
-    dataTs = gp.ts;
     const groups = {};
-    Object.keys(GROUP_URLS).forEach((id, i) => { groups[id] = new Set(groupTexts[i] ? parseCSV(groupTexts[i].text).map((r) => +r.NORAD_CAT_ID) : []); });
-    const cat = new Map(satcat ? parseCSV(satcat.text).map((r) => [+r.NORAD_CAT_ID, r]) : []);
-    for (const r of parseCSV(gp.text)) {
+    Object.keys(GROUP_URLS).forEach((id, i) => { groups[id] = new Set(groupTexts[i] ? parseCSV(groupTexts[i]).map((r) => +r.NORAD_CAT_ID) : []); });
+    const cat = new Map(satcat ? parseCSV(satcat).map((r) => [+r.NORAD_CAT_ID, r]) : []);
+    for (const r of parseCSV(gp)) {
+      dataTs = Math.max(dataTs || 0, Date.parse(`${r.EPOCH}Z`) || 0); // stáří dat = od nejnovějšího měření dráhy
       let satrec;
       try { satrec = json2satrec(r); } catch { continue; }
       const norad = +r.NORAD_CAT_ID, sc = cat.get(norad) || {};
