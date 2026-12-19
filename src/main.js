@@ -108,14 +108,16 @@ function select(e, { doFly = true, dist, dir } = {}) {
   if (!e) return;
   selected = e;
   info.show(e, e.info || bodyInfo(e));
+  afterSelect(e);
   tree.highlight(e.id);
   rebuildPoiLabels();
   if (doFly) startFly(e, dist ?? focusDist(e), dir || e.viewDir);
 }
 
-function deselect() { selected = null; info.hide(); tree.highlight(null); rebuildPoiLabels(); }
+function deselect() { selected = null; info.hide(); tree.highlight(null); planetBar.highlight(null); rebuildPoiLabels(); }
 
 function startFly(e, dist, dir) {
+  dist *= Math.max(1, 0.8 / camera.aspect); // na výšku (mobil) oddálit, aby se těleso vešlo i na šířku
   const fromDist = camera.position.distanceTo(controls.target);
   fly = {
     t: 0, ent: e, fromTarget: controls.target.clone(), fromDist, toDist: dist,
@@ -366,6 +368,45 @@ document.querySelectorAll('[data-set]').forEach((cb) => {
 $('btn-help').onclick = () => { $('help').hidden = !$('help').hidden; };
 $('help-close').onclick = () => { $('help').hidden = true; };
 $('btn-hide').onclick = () => document.body.classList.toggle('ui-hidden');
+$('btn-show').onclick = () => document.body.classList.remove('ui-hidden');
+
+// --- skrývání panelů: na počítači otevřené, na mobilu zavřené (volný výhled) ---
+const mobile = matchMedia('(max-width: 700px)').matches;
+const bodyCls = document.body.classList;
+if (!mobile) bodyCls.add('show-tree', 'show-planets', 'show-views');
+const togglePanel = (cls) => {
+  const open = !bodyCls.contains(cls);
+  if (mobile && cls !== 'show-planets') bodyCls.remove('show-tree', 'show-views'); // na mobilu jen jeden velký panel
+  bodyCls.toggle(cls, open);
+};
+$('t-tree').onclick = () => togglePanel('show-tree');
+$('t-planets').onclick = () => togglePanel('show-planets');
+$('t-views').onclick = () => togglePanel('show-views');
+$('date').onclick = () => bodyCls.toggle('m-time');
+$('info-body').addEventListener('click', (ev) => { if (ev.target.closest('h1')) $('info').classList.toggle('collapsed'); });
+// výška spodního doku pro umístění bočních panelů
+new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', `${$('dock').offsetHeight}px`)).observe($('dock'));
+function afterSelect(e) {
+  planetBar.highlight(e.id);
+  $('info').classList.toggle('collapsed', mobile);
+  if (mobile) bodyCls.remove('show-tree', 'show-views');
+}
+
+// lišta planet s miniaturami
+const planetBar = (() => {
+  const items = ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].map((id) => {
+    const b = id === 'sun' ? sun : solar.bodies.get(id);
+    const el = document.createElement('button');
+    el.className = `pl pl-${id}`; el.title = b.name;
+    el.innerHTML = `<span class="thumb"></span><span class="nm"></span>`;
+    el.querySelector('.nm').textContent = b.name;
+    if (b.data.texture) el.querySelector('.thumb').style.backgroundImage = `url(${b.data.texture})`;
+    el.onclick = () => select(b);
+    $('planetbar').appendChild(el);
+    return [id, el];
+  });
+  return { highlight: (id) => items.forEach(([i, el]) => el.classList.toggle('sel', i === id)) };
+})();
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (e.code === 'Space') { e.preventDefault(); togglePause(); }

@@ -58,30 +58,40 @@
     <div id="info-body"></div>
   </aside>
 
-  <footer id="bottombar" class="glass">
-    <div class="presets">
-      <span class="lbl-small">Pohled:</span>
-      <button data-preset="inner">Vnitřní planety</button>
-      <button data-preset="outer">Celá soustava</button>
-      <button data-preset="kuiper">Kuiperův pás</button>
-      <button data-preset="helio">Heliosféra</button>
-      <button data-preset="oort">Oortův oblak</button>
-      <button data-preset="stars">Okolní hvězdy</button>
-      <button data-preset="galaxy">Galaxie</button>
-      <button data-preset="local">Místní skupina</button>
-    </div>
-    <div class="toggles">
-      <label><input type="checkbox" data-set="orbits" checked> Dráhy</label>
-      <label><input type="checkbox" data-set="labels" checked> Popisky</label>
-      <label><input type="checkbox" data-set="belts" checked> Pásy</label>
-      <label><input type="checkbox" data-set="helio" checked> Heliosféra</label>
-      <label><input type="checkbox" data-set="constellations" checked> Souhvězdí</label>
-      <label><input type="checkbox" data-set="pois" checked> Zajímavá místa</label>
-      <label title="Tělesa zvětšená 200× a zhuštěné dráhy měsíců – pro přehled"><input type="checkbox" data-set="exaggerate"> Zvětšit tělesa</label>
-      <label><input type="checkbox" data-set="bloom" checked> Záře</label>
-    </div>
-    <div id="scale">–</div>
-  </footer>
+
+  <div id="dock">
+    <div id="planetbar" class="glass"></div>
+    <footer id="bottombar" class="glass">
+      <div class="presets">
+        <span class="lbl-small">Pohled:</span>
+        <button data-preset="inner">Vnitřní planety</button>
+        <button data-preset="outer">Celá soustava</button>
+        <button data-preset="kuiper">Kuiperův pás</button>
+        <button data-preset="helio">Heliosféra</button>
+        <button data-preset="oort">Oortův oblak</button>
+        <button data-preset="stars">Okolní hvězdy</button>
+        <button data-preset="galaxy">Galaxie</button>
+        <button data-preset="local">Místní skupina</button>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" data-set="orbits" checked> Dráhy</label>
+        <label><input type="checkbox" data-set="labels" checked> Popisky</label>
+        <label><input type="checkbox" data-set="belts" checked> Pásy</label>
+        <label><input type="checkbox" data-set="helio" checked> Heliosféra</label>
+        <label><input type="checkbox" data-set="constellations" checked> Souhvězdí</label>
+        <label><input type="checkbox" data-set="pois" checked> Zajímavá místa</label>
+        <label title="Tělesa zvětšená 200× a zhuštěné dráhy měsíců – pro přehled"><input type="checkbox" data-set="exaggerate"> Zvětšit tělesa</label>
+        <label><input type="checkbox" data-set="bloom" checked> Záře</label>
+      </div>
+      <div id="scale">–</div>
+    </footer>
+    <nav id="panel-nav" class="glass">
+      <button id="t-tree" title="Seznam těles">☰ Tělesa</button>
+      <button id="t-planets" title="Lišta planet">🪐 Planety</button>
+      <button id="t-views" title="Pohledy a zobrazení">🔭 Pohledy</button>
+    </nav>
+  </div>
+  <button id="btn-show" title="Zobrazit rozhraní">⤢</button>
 
   <div id="help" class="glass" hidden>
     <h2>Ovládání</h2>
@@ -89,6 +99,8 @@
       <li><b>Levé tlačítko myši</b> – otáčení kolem vybraného tělesa</li>
       <li><b>Kolečko / dva prsty</b> – přiblížení až na povrch, oddálení až na celou Galaxii</li>
       <li><b>Pravé tlačítko</b> – posun pohledu</li>
+      <li><b>Tlačítka dole</b> (Tělesa, Planety, Pohledy) skrývají a zobrazují panely, klik na název tělesa sbalí nebo rozbalí informace</li>
+      <li><b>Na mobilu</b> se ovládání času ukáže klepnutím na datum</li>
       <li><b>Klik na popisek</b> nebo v seznamu vlevo – výběr tělesa a přelet k němu</li>
       <li><b>Mezerník</b> pauza · <b>+ / −</b> rychlost času · <b>Esc</b> zrušit výběr · <b>H</b> skrýt rozhraní · <b>Z</b> zvětšit tělesa</li>
     </ul>

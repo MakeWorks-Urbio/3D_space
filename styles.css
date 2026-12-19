@@ -19,7 +19,7 @@ input[type=datetime-local] { color-scheme: dark; }
 
 .glass { position: fixed; background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--line); border-radius: 12px; z-index: 10; }
-body.ui-hidden .glass { display: none; }
+body.ui-hidden .glass { display: none !important; }
 
 #topbar { top: 10px; left: 10px; right: 10px; display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; gap: 16px; }
 .brand { font-weight: 600; font-size: 15px; letter-spacing: .3px; white-space: nowrap; }
@@ -105,4 +105,55 @@ body.ui-hidden .glass { display: none; }
   #sidebar { width: 190px; }
   #info { width: 280px; }
   .brand { display: none; }
+}
+
+/* spodní dok: lišta planet, pohledy a přepínače panelů; panely jdou skrýt */
+#dock { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+#dock > .glass { position: static; pointer-events: auto; }
+#bottombar { width: 100%; }
+#panel-nav { display: flex; gap: 6px; padding: 5px; }
+#panel-nav button { white-space: nowrap; padding: 6px 12px; }
+body.show-tree #t-tree, body.show-planets #t-planets, body.show-views #t-views { background: rgba(127,178,255,0.3); border-color: var(--accent); }
+body:not(.show-tree) #sidebar, body:not(.show-views) #bottombar, body:not(.show-planets) #planetbar { display: none; }
+#sidebar, #info { bottom: calc(var(--dock-h, 96px) + 18px); }
+
+#planetbar { display: flex; gap: 4px; padding: 6px 8px; max-width: 100%; overflow-x: auto; }
+.pl { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 1px solid transparent; padding: 4px 6px; min-width: 62px; }
+.pl.sel { border-color: var(--accent2); background: rgba(255,207,110,0.12); }
+.pl .nm { font-size: 11px; color: var(--muted); }
+.pl.sel .nm { color: var(--accent2); }
+.thumb { position: relative; width: 40px; height: 40px; border-radius: 50%; background: #555 center / auto 100% no-repeat; }
+.thumb::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, transparent 35%, rgba(0,0,0,0.65) 78%); }
+.pl-sun .thumb { background: radial-gradient(circle at 45% 45%, #fff6c8, #ffc34a 45%, #f07a18 100%); box-shadow: 0 0 12px #ffb340; }
+.pl-sun .thumb::after { display: none; }
+.pl-saturn .thumb::before { content: ''; position: absolute; left: -9px; right: -9px; top: 15px; height: 10px; border-radius: 50%; border: 2px solid rgba(225,205,160,0.8); transform: rotate(-12deg); z-index: 1; }
+
+#btn-show { display: none; }
+body.ui-hidden #btn-show { display: block; position: fixed; right: 10px; bottom: 10px; z-index: 20; background: var(--bg); padding: 8px 12px; }
+#info h1 { cursor: pointer; }
+#info h1::after { content: '▾'; color: var(--muted); font-size: 12px; }
+#info.collapsed { max-height: 50px; overflow: hidden; }
+#info.collapsed h1::after { content: '▴'; }
+
+/* mobil: výchozí stav bez panelů, seznam a pohledy jako spodní panely, informace sbalené */
+@media (max-width: 700px) {
+  #topbar { top: 6px; left: 6px; right: 6px; padding: 6px 8px; gap: 8px; }
+  .time { align-items: flex-start; }
+  #date { font-size: 14px; cursor: pointer; }
+  #date::after { content: ' ▾'; color: var(--muted); font-size: 11px; }
+  body.m-time #date::after { content: ' ▴'; }
+  .time-ctrl { display: none; justify-content: flex-start; }
+  body.m-time .time-ctrl { display: flex; }
+  #dock { left: 6px; right: 6px; bottom: 8px; gap: 6px; }
+  #panel-nav button { padding: 8px 12px; font-size: 14px; }
+  #sidebar { top: auto; left: 6px; right: 6px; bottom: calc(var(--dock-h) + 14px); width: auto; height: 55vh; }
+  #bottombar { max-height: 50vh; overflow-y: auto; }
+  #tree .item { padding: 6px; }
+  #info { top: auto; left: 6px; right: 6px; bottom: calc(var(--dock-h) + 14px); width: auto; max-height: 55vh; padding: 12px 14px 10px; }
+  #info.collapsed { max-height: 46px; }
+  #info h1 { font-size: 19px; }
+  body.show-tree #info, body.show-views #info { display: none; }
+  .pl { min-width: 52px; padding: 3px 4px; }
+  .thumb { width: 32px; height: 32px; }
+  .pl-saturn .thumb::before { top: 11px; height: 9px; left: -7px; right: -7px; }
 }
