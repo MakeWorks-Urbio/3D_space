@@ -273,7 +273,7 @@ export function ringCanvas(kind, innerKm, outerKm) {
 export function glowCanvas(inner = 'rgba(255,240,200,1)', mid = 'rgba(255,180,80,0.25)') {
   const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
   const ctx = cv.getContext('2d'), g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  g.addColorStop(0, inner); g.addColorStop(0.15, mid); g.addColorStop(0.45, 'rgba(255,140,60,0.06)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(0, inner); g.addColorStop(0.15, mid); g.addColorStop(0.45, 'rgba(255,140,60,0.06)'); g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
   return cv;
 }

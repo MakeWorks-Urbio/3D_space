@@ -315,7 +315,7 @@ export function createSolarSystem(scene) {
     const camD = camera.position.distanceTo(sun.pos);
     const s = Math.max(sun.displayR * 5, camD * 0.004);
     sun.glow.scale.set(s, s, 1);
-    sun.glow.material.opacity = 0.75 * (1 - THREE.MathUtils.smoothstep(camD, 3e4, 5e5));
+    sun.glow.material.opacity = 0.45 * (1 - THREE.MathUtils.smoothstep(camD, 3e4, 5e5));
     for (const b of list) {
       if (b.kind !== 'comet') continue;
       const r = b.pos.length();

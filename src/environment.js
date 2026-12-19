@@ -198,7 +198,7 @@ export function createEnvironment(scene) {
       const along = (Math.random() * 2 - 1) * 15500 * Math.sqrt(Math.random()), across = gauss() * 1800, ang = thetaSun - 27 * A.DEG;
       x = along * Math.cos(ang) - across * Math.sin(ang); y = along * Math.sin(ang) + across * Math.cos(ang); z = gauss() * 1200;
       if (Math.random() < 0.3) { const r = Math.abs(gauss()) * 3000, d = randomDir(); x = d[0] * r; y = d[1] * r; z = d[2] * r * 0.7; }
-      c = [1.0, 0.82, 0.55]; s = 300; a = 0.35;
+      c = [1.0, 0.82, 0.55]; s = 300; a = 0.12;
     } else if (k < 0.78) { // ramena – hlavní (Perseus, Štít–Kentaur) začínají na koncích příčky
       let arm; do { arm = arms[(Math.random() * 4) | 0]; } while (Math.random() > arm[1]);
       const r0 = arm[1] === 1 ? 15000 : 11000, r = r0 + Math.pow(Math.random(), 0.8) * (52000 - r0);
@@ -217,7 +217,7 @@ export function createEnvironment(scene) {
       x = r * Math.cos(th); y = r * Math.sin(th); z = gauss() * 600;
       c = [0.9, 0.85, 0.8]; s = 280; a = 0.25;
     }
-    return { p: [x, y, z], c, s: s * A.LY_AU, a }; // velikost ve světových jednotkách (AU)
+    return { p: [x, y, z], c, s: s * A.LY_AU, a: a * (0.25 + Math.random() * 1.1) }; // velikost ve světových jednotkách (AU); různý jas hvězd
   }, true);
   galaxy.add(gal);
   scene.add(galaxy);
@@ -278,9 +278,11 @@ export function createEnvironment(scene) {
       b.material.uniforms.uDays.value = d;
       b.material.uniforms.uScale.value = pixelRatio;
     }
-    belts.kuiper.material.uniforms.uOpacity.value = 0.75 * ss(camDist, 8, 40);
-    belts.main.material.uniforms.uOpacity.value = 0.85 * (1 - ss(camDist, 400, 3000));
-    belts.trojans.material.uniforms.uOpacity.value = 0.7 * (1 - ss(camDist, 400, 3000));
+    // body mají pevnou velikost v px – při oddálení se nahustí a sečtou do bílé, proto jas klesá s hustotou
+    const dens = (R) => THREE.MathUtils.clamp((2.5 * R) / camDist, 0.1, 1);
+    belts.kuiper.material.uniforms.uOpacity.value = 0.6 * ss(camDist, 8, 40) * dens(45);
+    belts.main.material.uniforms.uOpacity.value = 0.6 * (1 - ss(camDist, 400, 3000)) * dens(2.7);
+    belts.trojans.material.uniforms.uOpacity.value = 0.5 * (1 - ss(camDist, 400, 3000)) * dens(5.2);
     oort.visible = settings.belts;
     oort.material.uniforms.uOpacity.value = ss(camDist, 1500, 15000) * (1 - ss(camLy, 4, 30));
     oort.material.uniforms.uScale.value = pixelRatio;
@@ -298,10 +300,10 @@ export function createEnvironment(scene) {
     nearby.material.uniforms.uScale.value = pixelRatio;
     const galOp = ss(camLy, 250, 4000);
     galaxy.visible = galOp > 0.001;
-    gal.material.uniforms.uOpacity.value = galOp * 0.9;
+    gal.material.uniforms.uOpacity.value = galOp * 0.07;
     gal.material.uniforms.uProj.value = proj; gal.material.uniforms.uScale.value = pixelRatio;
     deep.visible = galOp > 0.001;
-    for (const c of deep.children) { c.material.uniforms.uOpacity.value = galOp * 0.9; c.material.uniforms.uProj.value = proj; c.material.uniforms.uScale.value = pixelRatio; }
+    for (const c of deep.children) { c.material.uniforms.uOpacity.value = galOp * 0.25; c.material.uniforms.uProj.value = proj; c.material.uniforms.uScale.value = pixelRatio; }
   }
 
   return { update, labels, nearbyData, gcPos, gcDir: gc, ngp };

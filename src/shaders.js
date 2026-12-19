@@ -42,7 +42,7 @@ void main() {
   float limb = 0.35 + 0.65 * pow(clamp(mu, 0.0, 1.0), 0.45);
   vec3 col = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.92, 0.65), g);
   col *= (1.0 - spots * 0.75);
-  gl_FragColor = vec4(col * limb * 2.2, 1.0);
+  gl_FragColor = vec4(col * limb * 1.25, 1.0);
   ${F_TAIL}
 }`,
   });
