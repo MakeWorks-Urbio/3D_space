@@ -109,6 +109,7 @@ export function createSolarSystem(scene) {
       loadTex(d.texture, (t) => { mat.uniforms.dayMap.value = t; });
       loadTex(d.specular, (t) => { t.colorSpace = THREE.NoColorSpace; mat.uniforms.specMap.value = t; });
       loadTex(d.night, (t) => { mat.uniforms.nightMap.value = t; mat.uniforms.hasNight.value = 1; });
+      loadTex(d.normal, (t) => { t.colorSpace = THREE.NoColorSpace; mat.uniforms.normalMap.value = t; mat.uniforms.hasNormal.value = 1; });
       b.sunUniforms = [mat.uniforms.sunDir];
       b.textured = true;
       // mraky
@@ -120,9 +121,20 @@ export function createSolarSystem(scene) {
       const mat = new THREE.MeshPhongMaterial({ color: d.color || (d.proc && d.proc.c2) || '#aaaaaa', shininess: 3, specular: 0x111111 });
       b.mesh = new THREE.Mesh(geo, mat);
       if (d.texture) {
-        loadTex(d.texture, (t) => { mat.map = t; mat.color.set('#ffffff'); mat.needsUpdate = true; b.textured = true; }, () => { b.textured = false; b.needsProc = true; });
+        loadTex(d.texture, (t) => {
+          mat.map = t; mat.color.set(d.tint || '#ffffff');
+          if (d.bump === 'self') { mat.bumpMap = t; mat.bumpScale = d.bumpScale; } // přibližný reliéf odvozený z fotomapy
+          mat.needsUpdate = true; b.textured = true;
+        }, () => { b.textured = false; b.needsProc = true; });
+        if (d.bump && d.bump !== 'self') loadTex(d.bump, (t) => { t.colorSpace = THREE.NoColorSpace; mat.bumpMap = t; mat.bumpScale = d.bumpScale; mat.needsUpdate = true; });
         b.textured = 'loading';
       } else b.needsProc = !!d.proc;
+      if (d.clouds) { // Venuše: neprůhledná oblačnost, při přiblížení zprůhlední a ukáže povrch
+        const cm = new THREE.MeshPhongMaterial({ transparent: true, depthWrite: false, shininess: 0 });
+        b.clouds = new THREE.Mesh(SPHERE, cm); b.clouds.scale.setScalar(1.01); b.clouds.visible = false;
+        loadTex(d.clouds, (t) => { cm.map = t; cm.needsUpdate = true; b.clouds.visible = true; });
+        b.scaled.add(b.clouds);
+      }
     }
     if (d.oblate) b.mesh.scale.y = 1 - d.oblate;
     if (d.ellipsoid) b.mesh.scale.set(d.ellipsoid[0], d.ellipsoid[1], d.ellipsoid[2]);
@@ -241,6 +253,8 @@ export function createSolarSystem(scene) {
       tmpV.copy(b.pos).negate().normalize().transformDirection(camera.matrixWorldInverse);
       for (const u of b.sunUniforms) u.value.copy(tmpV);
     }
+    const venus = bodies.get('venus');
+    if (venus.clouds) venus.clouds.material.opacity = THREE.MathUtils.smoothstep(camera.position.distanceTo(venus.pos) / venus.displayR, 1.4, 2.6) * 0.7 + 0.3;
   }
 
   function updateMoon(b, d, exT, bodyScale, moonKm) {

@@ -53,17 +53,28 @@ export function earthMaterial() {
     uniforms: {
       dayMap: { value: null }, nightMap: { value: null }, specMap: { value: null },
       sunDir: { value: new THREE.Vector3(1, 0, 0) }, hasNight: { value: 0 },
+      normalMap: { value: null }, hasNormal: { value: 0 },
     },
     vertexShader: SURFACE_VERT,
     fragmentShader: F_HEAD + `
-uniform sampler2D dayMap, nightMap, specMap; uniform vec3 sunDir; uniform float hasNight;
+uniform sampler2D dayMap, nightMap, specMap, normalMap; uniform vec3 sunDir; uniform float hasNight, hasNormal;
 varying vec2 vUv; varying vec3 vN; varying vec3 vPos;
+// normálová mapa v tečném prostoru, tečny odvozené z derivací (jako perturbNormal2Arb v three.js)
+vec3 reliefNormal(vec3 n) {
+  vec3 m = texture2D(normalMap, vUv).xyz * 2.0 - 1.0; m.xy *= 0.8;
+  vec3 q0 = dFdx(vPos), q1 = dFdy(vPos); vec2 st0 = dFdx(vUv), st1 = dFdy(vUv);
+  vec3 q1p = cross(q1, n), q0p = cross(n, q0);
+  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;
+  float det = max(dot(T, T), dot(B, B));
+  return det == 0.0 ? n : normalize(T * (m.x * inversesqrt(det)) + B * (m.y * inversesqrt(det)) + n * m.z);
+}
 void main() {
   #include <logdepthbuf_fragment>
   vec3 n = normalize(vN); float ndl = dot(n, sunDir);
+  vec3 nr = hasNormal > 0.5 ? reliefNormal(n) : n;
   vec3 day = texture2D(dayMap, vUv).rgb;
   float dayF = smoothstep(-0.12, 0.2, ndl);
-  vec3 col = day * max(ndl, 0.0) * 1.15 + day * 0.012;
+  vec3 col = day * max(dot(nr, sunDir), 0.0) * smoothstep(-0.05, 0.1, ndl) * 1.15 + day * 0.012;
   float spec = texture2D(specMap, vUv).r;
   vec3 h = normalize(sunDir + normalize(-vPos));
   col += spec * pow(max(dot(n, h), 0.0), 35.0) * 0.45 * step(0.0, ndl) * vec3(1.0, 0.93, 0.8);
