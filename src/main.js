@@ -394,7 +394,7 @@ function afterSelect(e) {
 
 // lišta planet s miniaturami
 const planetBar = (() => {
-  const items = ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].map((id) => {
+  const items = ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].map((id) => {
     const b = id === 'sun' ? sun : solar.bodies.get(id);
     const el = document.createElement('button');
     el.className = `pl pl-${id}`; el.title = b.name;
