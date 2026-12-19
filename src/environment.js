@@ -194,14 +194,14 @@ export function createEnvironment(scene) {
   const gal = staticPoints(G_N, () => {
     const k = Math.random();
     let x, y, z, c, s = 260, a = 0.55;
-    if (k < 0.16) { // příčka + výduť
-      const along = gauss() * 7500, across = gauss() * 2200, ang = thetaSun + 27 * A.DEG;
-      x = along * Math.cos(ang) - across * Math.sin(ang); y = along * Math.sin(ang) + across * Math.cos(ang); z = gauss() * 1600;
-      if (Math.random() < 0.35) { const r = Math.abs(gauss()) * 3500, d = randomDir(); x = d[0] * r; y = d[1] * r; z = d[2] * r * 0.7; }
-      c = [1.0, 0.82, 0.55]; s = 320; a = 0.6;
-    } else if (k < 0.78) { // ramena
+    if (k < 0.16) { // příčka + výduť; bližší konec příčky leží v kladných galaktických délkách (~27° od spojnice Slunce–střed)
+      const along = (Math.random() * 2 - 1) * 15500 * Math.sqrt(Math.random()), across = gauss() * 1800, ang = thetaSun - 27 * A.DEG;
+      x = along * Math.cos(ang) - across * Math.sin(ang); y = along * Math.sin(ang) + across * Math.cos(ang); z = gauss() * 1200;
+      if (Math.random() < 0.3) { const r = Math.abs(gauss()) * 3000, d = randomDir(); x = d[0] * r; y = d[1] * r; z = d[2] * r * 0.7; }
+      c = [1.0, 0.82, 0.55]; s = 300; a = 0.35;
+    } else if (k < 0.78) { // ramena – hlavní (Perseus, Štít–Kentaur) začínají na koncích příčky
       let arm; do { arm = arms[(Math.random() * 4) | 0]; } while (Math.random() > arm[1]);
-      const r = 4500 + Math.pow(Math.random(), 0.8) * 48000;
+      const r0 = arm[1] === 1 ? 15000 : 11000, r = r0 + Math.pow(Math.random(), 0.8) * (52000 - r0);
       const th = armTheta(arm[0], r) + gauss() * 0.09;
       const rr = r + gauss() * (700 + r * 0.03);
       x = rr * Math.cos(th); y = rr * Math.sin(th); z = gauss() * (250 + r * 0.004);
@@ -223,6 +223,8 @@ export function createEnvironment(scene) {
   scene.add(galaxy);
   const galLabel = (name, x, y, z = 0) => labels.push({ name, pos: new THREE.Vector3(x, y, z).applyMatrix4(galaxy.matrix.clone().compose(galaxy.position, galaxy.quaternion, galaxy.scale)), kind: 'galaxy', id: 'milkyway', range: [3000 * A.LY_AU, 8e5 * A.LY_AU] });
   galLabel('Sagittarius A* (střed Galaxie)', 0, 0);
+  galLabel('Mléčná dráha (naše Galaxie)', 0, 57000);
+  labels.at(-1).range = [3e4 * A.LY_AU, 3e7 * A.LY_AU];
   arms.forEach(([R0, , name], k) => {
     const th = thetaSun + 0.9 + k * 0.8, r = R0 * Math.exp(pitch * (th - thetaSun));
     galLabel(name, r * Math.cos(th), r * Math.sin(th));
