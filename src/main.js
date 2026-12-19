@@ -10,6 +10,9 @@ import { createEnvironment } from './environment.js';
 import { buildTree, createInfoPanel, fmtDist, fmtLight, fmtNum } from './ui.js';
 import { REGIONS } from './data/bodies.js';
 import { MILKY_WAY_INFO, DEEP_SKY } from './data/stars.js';
+import { createSatellites, ISS_NORAD, TIANGONG_NORAD, HUBBLE_NORAD } from './satellites.js';
+import { CATEGORIES, ownerName } from './satdata.js';
+import { SPACEPORTS } from './data/spaceports.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,7 +31,8 @@ controls.maxDistance = 5e11;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.8, 0.5, 0.9);
+const BLOOM = 0.45;
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), BLOOM, 0.4, 0.9);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -41,6 +45,7 @@ const state = {
   settings: { orbits: true, labels: true, belts: true, helio: true, constellations: true, pois: true, exaggerate: false, bloom: true },
 };
 const earth = solar.bodies.get('earth'), sun = solar.sun;
+const sats = createSatellites({ earth, onStatus: (t) => { $('sat-status').textContent = t; } });
 
 // --- entity mimo sluneční soustavu (hvězdy, galaxie, oblasti) ---
 const extra = new Map();
@@ -147,9 +152,21 @@ function updateCamera(dt) {
     controls.target.add(delta); camera.position.add(delta);
   }
   controls.minDistance = selected ? Math.max(entRadius(selected) * 1.08, 1e-9) : 1e-6;
+  if (!fly && Math.abs(zoomLeft) > 1e-3) { // plynulý krok tlačítek + / −
+    const s = zoomLeft * Math.min(1, dt * 10); zoomLeft -= s;
+    const off = camera.position.clone().sub(controls.target);
+    off.setLength(THREE.MathUtils.clamp(off.length() * Math.exp(s), controls.minDistance, controls.maxDistance));
+    camera.position.copy(controls.target).add(off);
+  }
   controls.update();
   camera.updateMatrixWorld();
 }
+
+// --- tlačítka + / −: zoom po velkých krocích ---
+let zoomLeft = 0; // zbývající logaritmus změny vzdálenosti
+const ZOOM_STEP = 4;
+$('zoom-in').onclick = () => { zoomLeft -= Math.log(ZOOM_STEP); };
+$('zoom-out').onclick = () => { zoomLeft += Math.log(ZOOM_STEP); };
 
 // --- přednastavené pohledy ---
 const tiltDir = new THREE.Vector3(0, 0.55, 1).normalize();
@@ -317,6 +334,20 @@ function updateLabelsAndVisibility(W, H) {
       setLabel(item, p[0], p[1], b.pxR > 5, b.pxR);
       continue;
     }
+    if (item.kind === 'sat') {
+      const p = (S.labels || e === selected) && sats.isShown(e) && project(e.pos, W, H);
+      if (!p || behindDisk(p, scr, e)) hideLabel(item); else setLabel(item, p[0], p[1], false, 0);
+      continue;
+    }
+    if (item.kind === 'port') {
+      const sp = item.port, owner = $('sat-owner').value;
+      let show = $('ports-on').checked && earth.pxR > 40 && !fly && (!owner || sp.country === owner);
+      const w = show && item.getPos();
+      if (show && w.clone().sub(earth.pos).dot(tmp2.copy(camera.position).sub(w)) < 0) show = false; // odvrácená strana
+      const p = show && project(w, W, H);
+      if (!p) hideLabel(item); else setLabel(item, p[0], p[1], false, 0);
+      continue;
+    }
     // ostatní popisky (oblasti, hvězdy, galaxie)
     let show = S.labels;
     if (item.kind === 'constellation') show = S.constellations && camLy < 1.5;
@@ -376,12 +407,13 @@ const bodyCls = document.body.classList;
 if (!mobile) bodyCls.add('show-tree', 'show-planets', 'show-views');
 const togglePanel = (cls) => {
   const open = !bodyCls.contains(cls);
-  if (mobile && cls !== 'show-planets') bodyCls.remove('show-tree', 'show-views'); // na mobilu jen jeden velký panel
+  if (mobile && cls !== 'show-planets') bodyCls.remove('show-tree', 'show-views', 'show-sats'); // na mobilu jen jeden velký panel
   bodyCls.toggle(cls, open);
 };
 $('t-tree').onclick = () => togglePanel('show-tree');
 $('t-planets').onclick = () => togglePanel('show-planets');
 $('t-views').onclick = () => togglePanel('show-views');
+$('t-sats').onclick = () => togglePanel('show-sats');
 $('date').onclick = () => bodyCls.toggle('m-time');
 $('info-body').addEventListener('click', (ev) => { if (ev.target.closest('h1')) $('info').classList.toggle('collapsed'); });
 // výška spodního doku pro umístění bočních panelů
@@ -389,8 +421,85 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', 
 function afterSelect(e) {
   planetBar.highlight(e.id);
   $('info').classList.toggle('collapsed', mobile);
-  if (mobile) bodyCls.remove('show-tree', 'show-views');
+  if (mobile) bodyCls.remove('show-tree', 'show-views', 'show-sats');
 }
+
+// --- družice, kosmodromy, živý přenos z ISS ---
+const notable = [];
+// ID stálých přenosů NASA na YouTube (NASA je občas mění – pak pomůže odkaz na nasa.gov v okně)
+const playLive = (id) => {
+  $('live-frame').src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1`;
+  document.querySelectorAll('[data-live]').forEach((b) => b.classList.toggle('on', b.dataset.live === id));
+};
+document.querySelectorAll('[data-live]').forEach((b) => { b.onclick = () => playLive(b.dataset.live); });
+function openLive() {
+  playLive(document.querySelector('[data-live].on').dataset.live);
+  $('livewin').hidden = false;
+}
+$('iss-live').onclick = openLive;
+$('live-close').onclick = () => { $('livewin').hidden = true; $('live-frame').src = 'about:blank'; };
+// družice jsou po spuštění vypnuté; data se stáhnou až při prvním zapnutí
+function enableSats() {
+  $('sat-on').checked = true;
+  sats.setEnabled(true);
+  return loadSats();
+}
+$('sat-on').onchange = (ev) => { if (ev.target.checked) enableSats(); else sats.setEnabled(false); };
+$('sat-orbit').onchange = (ev) => sats.setOrbit(ev.target.checked);
+$('sat-owner').onchange = (ev) => { sats.setOwner(ev.target.value); satStatus(); };
+document.querySelectorAll('[data-sat]').forEach((b) => { b.onclick = async () => { await enableSats(); const e = sats.get(+b.dataset.sat); if (e) select(e); }; });
+$('sat-search').oninput = async (ev) => {
+  await enableSats();
+  const res = $('sat-results'); res.innerHTML = '';
+  for (const e of sats.search(ev.target.value)) {
+    const b = document.createElement('button'); b.textContent = e.name; b.onclick = () => select(e); res.appendChild(b);
+  }
+};
+function satStatus() {
+  if (!sats.loaded) return;
+  $('sat-status').textContent = !sats.timeOk ? 'Skryté: polohy družic jen ±30 dní od dneška'
+    : `Zobrazeno ${fmtNum(sats.visibleCount)} · data stará ${Math.max(0, sats.dataAgeH).toFixed(1).replace('.', ',')} h`;
+}
+let satsLoading = null;
+const loadSats = () => satsLoading || (satsLoading = sats.load().then(() => {
+  const counts = sats.counts();
+  for (const c of CATEGORIES) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" ${c.on ? 'checked' : ''}><span class="sw" style="background:${c.color}"></span><span></span>`;
+    l.lastChild.textContent = `${c.name} (${fmtNum(counts[c.id] || 0)})`;
+    l.firstChild.onchange = (ev) => { sats.setCategory(c.id, ev.target.checked); satStatus(); };
+    $('sat-cats').appendChild(l);
+  }
+  for (const [code, n] of sats.owners().slice(0, 30)) {
+    const o = document.createElement('option'); o.value = code; o.textContent = `${ownerName(code)} (${fmtNum(n)})`; $('sat-owner').appendChild(o);
+  }
+  for (const id of [ISS_NORAD, TIANGONG_NORAD, HUBBLE_NORAD]) {
+    const e = sats.get(id);
+    if (!e) continue;
+    notable.push(e);
+    addLabel({ text: e.name, kind: 'sat', color: e.color, ent: e, getPos: () => e.pos });
+  }
+  const iss = sats.get(ISS_NORAD);
+  if (iss) iss.info.actions = [['📺 Živý přenos', openLive]];
+  satStatus();
+}).catch((err) => { satsLoading = null; $('sat-status').textContent = `${err.message}. Zkus to později.`; }));
+setInterval(satStatus, 5000);
+
+for (const sp of SPACEPORTS) {
+  const item = addLabel({ text: `🚀 ${sp.name}`, kind: 'port', getPos: () => poiWorld(earth, sp, sp._w || (sp._w = new THREE.Vector3())) });
+  item.port = sp;
+  item.el.title = sp.desc;
+  item.el.addEventListener('click', () => { select(earth, { doFly: false }); flyToPoi(earth, sp); });
+}
+
+// klik do scény vybere nejbližší družici
+let downXY = null;
+canvas.addEventListener('pointerdown', (ev) => { downXY = [ev.clientX, ev.clientY]; });
+canvas.addEventListener('pointerup', (ev) => {
+  if (!downXY || Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 5) return;
+  const e = sats.pick(ev.clientX, ev.clientY, innerWidth, innerHeight, camera);
+  if (e) select(e);
+});
 
 // lišta planet s miniaturami
 const planetBar = (() => {
@@ -427,14 +536,17 @@ let last = performance.now(), liveTimer = 0, dateTimer = 0, frames = 0;
 const dateFmt = new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.1); last = now;
-  if (!state.paused) state.simMs = THREE.MathUtils.clamp(state.simMs + dt * 1000 * state.speed * state.dir, MIN_MS, MAX_MS);
+  const realDt = (now - last) / 1000, dt = Math.min(realDt, 0.1); last = now;
+  // v reálném čase posouvat o skutečně uplynulý čas, ať se hodiny nezpožďují po zaseknutí nebo skryté záložce
+  const simDt = state.speed === 1 ? realDt : dt;
+  if (!state.paused) state.simMs = THREE.MathUtils.clamp(state.simMs + simDt * 1000 * state.speed * state.dir, MIN_MS, MAX_MS);
   const d = A.daysSinceJ2000(state.simMs);
   const exTarget = state.settings.exaggerate ? 1 : 0;
   state.exT += (exTarget - state.exT) * Math.min(1, dt * 2.5);
   if (Math.abs(state.exT - exTarget) < 1e-4) state.exT = exTarget;
 
   solar.update(d, state.exT);
+  sats.update(state.simMs, camera, selected, notable, dt);
   updateCamera(dt);
   solar.updateView(camera);
   sun.mesh.material.uniforms.uTime.value = now / 1000;
@@ -443,7 +555,11 @@ function frame(now) {
   texBudget = 1;
   updateLabelsAndVisibility(W, H);
 
-  if (state.settings.bloom) composer.render(); else renderer.render(scene, camera);
+  // záře jen v okolí Slunce; mezi hvězdami a u galaxie by přepalovala
+  const bloomK = BLOOM * (1 - THREE.MathUtils.smoothstep(camera.position.length() / A.LY_AU, 0.05, 2));
+  bloom.strength = bloomK;
+  if (state.settings.bloom && bloomK > 0.01) composer.render(); else renderer.render(scene, camera);
+  sats.renderModel(renderer, camera, selected);
 
   dateTimer -= dt;
   if (dateTimer <= 0) {

@@ -73,8 +73,6 @@ export const PLANETS = [
       { name: 'Velký bariérový útes', lat: -18.3, lon: 147.7, desc: 'Největší struktura vytvořená živými organismy, viditelná z vesmíru.' },
       { name: 'Stanice Vostok', lat: -78.46, lon: 106.84, desc: 'Nejnižší naměřená teplota na Zemi: −89,2 °C (1983).' },
       { name: 'Kráter Chicxulub', lat: 21.3, lon: -89.5, desc: 'Pozůstatek dopadu planetky před 66 miliony let, který vyhubil dinosaury.' },
-      { name: 'Kennedyho vesmírné středisko', lat: 28.57, lon: -80.65, desc: 'Odtud startovaly mise Apollo k Měsíci i raketoplány.' },
-      { name: 'Bajkonur', lat: 45.96, lon: 63.31, desc: 'Odtud odstartoval Sputnik 1 (1957) i Jurij Gagarin (1961).' },
       { name: 'CERN', lat: 46.23, lon: 6.05, desc: 'Velký hadronový urychlovač – 27 km dlouhý prstenec, objev Higgsova bosonu (2012).' },
       { name: 'Bajkal', lat: 53.5, lon: 108.2, desc: 'Nejhlubší (1 642 m) a nejstarší jezero, obsahuje ~20 % sladké povrchové vody.' },
     ],

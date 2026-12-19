@@ -9,7 +9,8 @@
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "satellite.js": "https://cdn.jsdelivr.net/npm/satellite.js@7.2.0/+esm"
       }
     }
   </script>
@@ -43,6 +44,8 @@
       <div id="time-warn" hidden>Mimo rozsah 1800–2050: polohy planet jsou jen přibližné</div>
     </div>
     <div class="top-actions">
+      <button id="zoom-in" class="zoom" title="Přiblížit (velký krok)">+</button>
+      <button id="zoom-out" class="zoom" title="Oddálit (velký krok)">−</button>
       <button id="btn-help" title="Nápověda">?</button>
       <button id="btn-hide" title="Skrýt rozhraní (H)">⤢</button>
     </div>
@@ -61,6 +64,25 @@
 
   <div id="dock">
     <div id="planetbar" class="glass"></div>
+    <div id="satpanel" class="glass">
+      <div class="sp-row">
+        <label class="sp-main"><input type="checkbox" id="sat-on"> 🛰 Družice</label>
+        <span id="sat-status" class="lbl-small">Vypnuto – data se stáhnou po zapnutí</span>
+      </div>
+      <div id="sat-cats" class="sp-cats"></div>
+      <div class="sp-row">
+        <label class="lbl-small" for="sat-owner">Země / provozovatel</label>
+        <select id="sat-owner"><option value="">Všechny</option></select>
+        <input id="sat-search" type="search" placeholder="Hledat družici (název, NORAD)…" autocomplete="off">
+      </div>
+      <div id="sat-results" class="sp-row"></div>
+      <div class="sp-row">
+        <button data-sat="25544">ISS</button><button data-sat="48274">Tiangong</button><button data-sat="20580">Hubble</button>
+        <label><input type="checkbox" id="sat-orbit" checked> Dráha vybrané</label>
+        <label><input type="checkbox" id="ports-on" checked> 🚀 Kosmodromy</label>
+        <button id="iss-live">📺 Živě z ISS</button>
+      </div>
+    </div>
     <footer id="bottombar" class="glass">
       <div class="presets">
         <span class="lbl-small">Pohled:</span>
@@ -88,25 +110,37 @@
     <nav id="panel-nav" class="glass">
       <button id="t-tree" title="Seznam těles">☰ Tělesa</button>
       <button id="t-planets" title="Lišta planet">🪐 Planety</button>
+      <button id="t-sats" title="Družice a kosmodromy">🛰 Družice</button>
       <button id="t-views" title="Pohledy a zobrazení">🔭 Pohledy</button>
     </nav>
   </div>
   <button id="btn-show" title="Zobrazit rozhraní">⤢</button>
+
+  <div id="livewin" class="glass" hidden>
+    <div class="lw-head"><b>📺 Živě z ISS</b>
+      <span><button data-live="-7rurBIgjgw" class="on">Stanice</button><button data-live="1NnJYU17ulc">Pohled na Zemi (HD)</button></span>
+      <button id="live-close" title="Zavřít">×</button></div>
+    <iframe id="live-frame" title="Živý přenos NASA" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <div class="lbl-small">Oficiální přenosy NASA. Když je obraz černý nebo modrý, ISS je zrovna ve stínu Země nebo bez spojení. Nefunguje-li přenos: <a href="https://www.nasa.gov/live/" target="_blank" rel="noopener">přenosy na webu NASA ↗</a></div>
+  </div>
 
   <div id="help" class="glass" hidden>
     <h2>Ovládání</h2>
     <ul>
       <li><b>Levé tlačítko myši</b> – otáčení kolem vybraného tělesa</li>
       <li><b>Kolečko / dva prsty</b> – přiblížení až na povrch, oddálení až na celou Galaxii</li>
+      <li><b>Tlačítka + / −</b> nahoře vpravo – rychlé přiblížení nebo oddálení po velkých krocích (4×)</li>
       <li><b>Pravé tlačítko</b> – posun pohledu</li>
       <li><b>Tlačítka dole</b> (Tělesa, Planety, Pohledy) skrývají a zobrazují panely, klik na název tělesa sbalí nebo rozbalí informace</li>
       <li><b>Na mobilu</b> se ovládání času ukáže klepnutím na datum</li>
+      <li><b>Družice</b> – klikni na bod družice u Země; zblízka uvidíš její 3D model. Panel 🛰 Družice má filtry podle typu a země, hledání, kosmodromy a živý přenos z ISS</li>
       <li><b>Klik na popisek</b> nebo v seznamu vlevo – výběr tělesa a přelet k němu</li>
       <li><b>Mezerník</b> pauza · <b>+ / −</b> rychlost času · <b>Esc</b> zrušit výběr · <b>H</b> skrýt rozhraní · <b>Z</b> zvětšit tělesa</li>
     </ul>
     <h2>O modelu</h2>
     <p>Polohy planet se počítají z drahových elementů JPL (přesné na úrovni minut oblouku v letech 1800–2050), Měsíc podle zkrácené teorie Meeuse. Natočení a rotace planet odpovídají modelu IAU – na Zemi tak vidíte skutečný den a noc. Polohy malých měsíců na drahách jsou orientační. Vzdálenosti i velikosti jsou ve výchozím stavu ve skutečném měřítku; volbou „Zvětšit tělesa“ získáte přehlednější pohled.</p>
     <p>Textury: planety, Země a Měsíc © <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (CC BY 4.0, podle dat NASA); měsíce Jupiteru a Saturnu z <a href="https://maps.jpl.nasa.gov/" target="_blank" rel="noopener">JPL Solar System Simulator</a> (Voyager/Galileo); výšková mapa Měsíce z NASA CGI Moon Kit; reliéf a odlesky Země z příkladů Three.js. Ostatní tělesa mají procedurální povrch.</p>
+    <p>Družice: dráhová data a katalog <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a> (obnova po 2 hodinách, polohy výpočtem SGP4 knihovnou satellite.js); 3D modely ISS, Hubbla a dalších z <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a>, ostatní objekty mají zjednodušený model podle typu. Polohy družic se zobrazují jen ±30 dní od dneška.</p>
     <button id="help-close">Zavřít</button>
   </div>
 

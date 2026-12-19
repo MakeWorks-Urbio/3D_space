@@ -89,6 +89,7 @@ export function createInfoPanel({ onFly, onPoi, onPick, onJump, onClose }) {
       <div class="actions">
         <button data-a="fly">🔭 Přiblížit</button>
         ${info.jumpTo ? `<button data-a="jump">⏩ Přeskočit na ${new Date(info.jumpTo).getFullYear()}</button>` : ''}
+        ${(info.actions || []).map(([label], i) => `<button data-x="${i}">${esc(label)}</button>`).join('')}
       </div>
       <table class="live"></table>
       ${facts ? `<table>${facts}</table>` : ''}
@@ -99,6 +100,7 @@ export function createInfoPanel({ onFly, onPoi, onPick, onJump, onClose }) {
     liveTable = body.querySelector('table.live');
     body.querySelector('[data-a=fly]').onclick = () => onFly(ent);
     const j = body.querySelector('[data-a=jump]'); if (j) j.onclick = () => onJump(info.jumpTo);
+    body.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => info.actions[+b.dataset.x][1](); });
     body.querySelectorAll('[data-moon]').forEach((b) => { b.onclick = () => onPick(moons.find((m) => m.id === b.dataset.moon)); });
     body.querySelectorAll('[data-poi]').forEach((el) => { el.onclick = () => selectPoi(+el.dataset.poi, true); });
     current.info = info;
