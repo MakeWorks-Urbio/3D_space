@@ -8,7 +8,7 @@ import { parseCSV, CATEGORIES, categorize, ownerName, LAUNCH_SITES, ecefToLocal,
 
 // Data bere web ze snímku ve větvi satdata (obnovuje ho automatizace na GitHubu 4× denně);
 // CelesTrak přímo jen jako záloha – ten jedné IP vydá stejná data jen jednou za 2 hodiny.
-const SNAPSHOT = 'https://raw.githubusercontent.com/romantycka/3D_space/satdata/';
+const SNAPSHOT = 'https://raw.githubusercontent.com/MakeWorks-Urbio/3D_space/satdata/';
 const CT = 'https://celestrak.org';
 const GP_URL = `${CT}/NORAD/elements/gp.php?GROUP=active&FORMAT=csv`;
 const SATCAT_URL = `${CT}/satcat/records.php?GROUP=active&FORMAT=csv`;
